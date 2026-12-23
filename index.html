@@ -558,7 +558,8 @@
 
     <!-- Winner modal (completely outside the section, no shared CSS classes) -->
     <div class="winner-modal-overlay" id="fake-winner-modal">
-      <div style="background:#fff; border-radius:24px; max-width:520px; width:100%; box-shadow:0 28px 80px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.12); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+      <div style="position:relative; background:#fff; border-radius:24px; max-width:520px; width:100%; box-shadow:0 28px 80px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.12); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+        <button onclick="closeFakeWinnerModal()" aria-label="Cerrar" title="Cerrar" style="position:absolute; top:14px; right:14px; z-index:2; width:30px; height:30px; border-radius:999px; border:1px solid rgba(255,255,255,0.28); background:rgba(0,0,0,0.28); color:#fff; font-size:1.1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);">&times;</button>
         <div style="height:5px; background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b);"></div>
         <div style="background:radial-gradient(circle at 12% 10%, rgba(253,224,71,0.22), transparent 42%), radial-gradient(circle at 90% 85%, rgba(52,211,153,0.22), transparent 45%), linear-gradient(145deg,#189c6d 0%,#0f7a53 55%,#09553a 100%); color:#fff; padding:26px 24px 24px; text-align:left;">
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; align-items:center; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.2); backdrop-filter:blur(8px); border-radius:18px; padding:14px; box-shadow:0 12px 30px rgba(0,0,0,0.18);">
@@ -613,7 +614,8 @@
 
     <!-- Real winner modal -->
     <div class="winner-modal-overlay" id="real-winner-modal">
-      <div style="background:#fff; border-radius:24px; width:fit-content; min-width:min(92vw, 480px); max-width:min(92vw, 760px); box-shadow:0 28px 80px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.12); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+      <div style="position:relative; background:#fff; border-radius:24px; width:fit-content; min-width:min(92vw, 480px); max-width:min(92vw, 760px); box-shadow:0 28px 80px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.12); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+        <button onclick="closeRealWinnerModal()" aria-label="Cerrar" title="Cerrar" style="position:absolute; top:14px; right:14px; z-index:2; width:30px; height:30px; border-radius:999px; border:1px solid rgba(255,255,255,0.28); background:rgba(0,0,0,0.28); color:#fff; font-size:1.1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);">&times;</button>
         <div style="height:5px; background:linear-gradient(90deg,#f59e0b,#fde047,#f59e0b);"></div>
         <div style="background:radial-gradient(circle at 12% 10%, rgba(253,224,71,0.22), transparent 42%), radial-gradient(circle at 90% 85%, rgba(52,211,153,0.22), transparent 45%), linear-gradient(145deg,#189c6d 0%,#0f7a53 55%,#09553a 100%); color:#fff; padding:24px; text-align:left;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:20px; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.2); backdrop-filter:blur(8px); border-radius:18px; padding:16px 18px; box-shadow:0 12px 30px rgba(0,0,0,0.18);">
@@ -1113,6 +1115,11 @@
       document.getElementById('speaker-off').style.display = 'inline';
     }
 
+    function closeFakeWinnerModal() {
+      mutePrankAudio();
+      document.getElementById('fake-winner-modal').classList.remove('show');
+    }
+
     function revealRealRaffle() {
       mutePrankAudio();
       document.getElementById('fake-winner-modal').classList.remove('show');
@@ -1297,6 +1304,17 @@
       audio.currentTime = 0;
       document.getElementById('real-speaker-on').style.display = 'none';
       document.getElementById('real-speaker-off').style.display = 'inline';
+    }
+
+    function closeRealWinnerModal() {
+      muteWinnerAudio();
+      document.getElementById('real-winner-modal').classList.remove('show');
+      const btn = document.getElementById('raffle-btn');
+      btn.style.display = '';
+      btn.disabled = false;
+      btn.classList.remove('btn-danger');
+      btn.classList.add('btn-primary');
+      btn.innerHTML = ICON_PLAY + ' Iniciar Sorteo';
     }
 
     function resetRaffle() {
