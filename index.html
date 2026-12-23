@@ -631,8 +631,9 @@
             ¡Felicidades! Ganaste el libro <strong>Notas a mano</strong> — 2da edición
           </div>
         </div>
-        <div style="display:flex; justify-content:center; padding:18px 20px; gap:12px; background:#fff; border-top:1px solid #e2e8f0;">
+        <div style="display:flex; justify-content:center; align-items:center; padding:18px 20px; gap:12px; background:#fff; border-top:1px solid #e2e8f0;">
           <button class="btn btn-primary" onclick="resetRaffle()" style="padding:10px 24px; box-shadow:0 4px 12px rgba(26,154,108,0.25);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Sortear de nuevo</button>
+          <button class="btn btn-ghost" id="real-mute-btn" onclick="muteWinnerAudio()" style="border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px;"><svg id="real-speaker-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><svg id="real-speaker-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none; vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
         </div>
       </div>
     </div>
@@ -640,6 +641,7 @@
 
   <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
   <audio id="suspicious-audio" src="suspicious.mp3" preload="auto" loop></audio>
+  <audio id="winner-audio" src="winner.mp3" preload="auto" loop></audio>
 
   <script>
     // Pre-loaded participants from LinkedIn scraping (Dec 23, 2026)
@@ -1194,6 +1196,8 @@
     }
 
     function stopSpin() {
+      const winnerAudio = document.getElementById('winner-audio');
+      if (winnerAudio) { winnerAudio.volume = 0; winnerAudio.currentTime = 0; winnerAudio.play().catch(() => {}); }
       const eligible = participants;
       const btn = document.getElementById('raffle-btn');
       btn.disabled = true;
@@ -1273,9 +1277,27 @@
       profileEl.textContent = winner.url ? winner.url.replace(/^https?:\/\/(www\.)?/, '') : '';
       modal.classList.add('show');
       launchConfetti();
+      const winnerAudio = document.getElementById('winner-audio');
+      if (winnerAudio) {
+        winnerAudio.currentTime = 0;
+        winnerAudio.volume = 1;
+        winnerAudio.play().catch(() => {});
+        document.getElementById('real-speaker-on').style.display = 'inline';
+        document.getElementById('real-speaker-off').style.display = 'none';
+      }
+    }
+
+    function muteWinnerAudio() {
+      const audio = document.getElementById('winner-audio');
+      if (!audio) return;
+      audio.pause();
+      audio.currentTime = 0;
+      document.getElementById('real-speaker-on').style.display = 'none';
+      document.getElementById('real-speaker-off').style.display = 'inline';
     }
 
     function resetRaffle() {
+      muteWinnerAudio();
       if (spinAnimId) cancelAnimationFrame(spinAnimId);
       isSpinning = false;
       document.getElementById('real-winner-modal').classList.remove('show');
