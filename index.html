@@ -606,11 +606,16 @@
 
     <!-- Real winner modal -->
     <div class="winner-modal-overlay" id="real-winner-modal">
-      <div style="background:#fff; border-radius:20px; max-width:480px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.3); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
-        <div style="background:linear-gradient(135deg,#1a9a6c,#0f7a52); color:#fff; padding:40px 28px; text-align:center;">
-          <div class="winner-label">Ganador/a</div>
-          <div class="winner-name" id="winner-name"></div>
-          <div class="winner-profile" id="winner-profile"></div>
+      <div style="background:#fff; border-radius:20px; max-width:500px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.3); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#1a9a6c,#0f7a52); color:#fff; padding:24px; text-align:left;">
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; align-items:center; background:rgba(0,0,0,0.15); border-radius:16px; padding:14px;">
+            <div style="grid-column:span 2; padding-left:4px; min-width:0;">
+              <div style="display:inline-block; font-size:0.65rem; text-transform:uppercase; letter-spacing:2.5px; background:rgba(255,255,255,0.15); padding:3px 10px; border-radius:999px; margin-bottom:8px;">Ganador/a</div>
+              <div class="winner-name" id="winner-name" style="font-size:1.55rem; line-height:1.2; margin-bottom:6px;"></div>
+              <div class="winner-profile" id="winner-profile" style="font-size:0.78rem; opacity:0.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+            </div>
+            <div id="winner-avatar" style="width:100%; aspect-ratio:1/1; border-radius:12px; background:linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.08)); border:2px solid rgba(255,255,255,0.6); box-shadow:0 6px 16px rgba(0,0,0,0.22); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',Georgia,serif; font-size:2.4rem; font-weight:800; letter-spacing:1px; color:#fff; user-select:none;"></div>
+          </div>
         </div>
         <div style="display:flex; justify-content:center; padding:16px; gap:10px; background:#fff;">
           <button class="btn btn-outline" onclick="resetRaffle()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Sortear de nuevo</button>
@@ -1232,6 +1237,13 @@
       const modal = document.getElementById('real-winner-modal');
       const nameEl = document.getElementById('winner-name');
       const profileEl = document.getElementById('winner-profile');
+      const avatarEl = document.getElementById('winner-avatar');
+
+      const parts = winner.name.trim().split(/\s+/).filter(Boolean);
+      const initials = parts.length >= 2
+        ? (parts[0][0] + parts[1][0]).toUpperCase()
+        : (winner.name.trim().slice(0, 2)).toUpperCase();
+      avatarEl.textContent = initials;
 
       if (winner.url) {
         const a = document.createElement('a');
@@ -1244,7 +1256,7 @@
       } else {
         nameEl.textContent = winner.name;
       }
-      profileEl.textContent = winner.url || '';
+      profileEl.textContent = winner.url ? winner.url.replace(/^https?:\/\/(www\.)?/, '') : '';
       modal.classList.add('show');
       launchConfetti();
     }
