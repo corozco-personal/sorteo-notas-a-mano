@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorteo Notas a Mano</title>
+  <meta name="claude:search" content="Raffle app for a LinkedIn book giveaway. Shows pre-loaded participants extracted from LinkedIn post comments, allows adding more via paste, deduplicates by name and profile URL, and runs an animated slot-machine lottery to pick a winner with confetti.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Palette: Asesorías con Propósito — green accent, clean white */
+    :root {
+      --bg: #f7f9f8;
+      --bg-card: #ffffff;
+      --text: #1a2332;
+      --text-muted: #64748b;
+      --accent: #1a9a6c;
+      --accent-hover: #15825a;
+      --accent-light: #e6f5ef;
+      --border: #e2e8f0;
+      --shadow: rgba(26, 154, 108, 0.06);
+      --shadow-lg: rgba(26, 154, 108, 0.12);
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --tag-bg: #f1f5f9;
+      --gold: #d4a017;
+      color-scheme: light;
+      /* Layout: single-column, card sections, portal-inspired */
+    }
+    /* Light theme only */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-light);
+      color: var(--accent);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      letter-spacing: 0.03em;
+    }
+    header h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 800;
+      font-size: 2rem;
+      text-wrap: balance;
+      margin-bottom: 6px;
+    }
+    header h1 span { color: var(--accent); }
+    header p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 24px;
+      background: var(--tag-bg);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      font-weight: 600;
+      box-shadow: 0 1px 4px var(--shadow);
+    }
+    .tab-btn .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 1px 7px;
+      border-radius: 10px;
+      margin-left: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2 .icon { font-size: 1.1rem; }
+
+    /* Alert */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      border: 1px solid;
+    }
+    .alert-warning {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+    .alert-info {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Inputs */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    input[type="text"], input[type="url"], textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger { background: #dc3545; color: #fff; }
+    .btn-danger:hover { background: #c82333; }
+    .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-outline:hover { background: var(--accent-light); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+    }
+    .btn-ghost:hover { color: var(--danger); }
+    .btn-sm { padding: 6px 14px; font-size: 0.82rem; }
+
+    /* Manual fields */
+    .manual-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 540px) {
+      .manual-row { grid-template-columns: 1fr; }
+    }
+
+    /* Paste area */
+    textarea.paste-area {
+      min-height: 100px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.82rem;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .help-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: var(--tag-bg);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+    .stat strong { font-variant-numeric: tabular-nums; color: var(--accent); }
+
+    /* Participants list */
+    .participants-list { max-height: 500px; overflow-y: auto; }
+    .participant {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .participant:last-child { border-bottom: none; }
+    .participant-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-light);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .participant-info { flex: 1; min-width: 0; }
+    .participant-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .participant-name a { color: var(--text); text-decoration: none; }
+    .participant-name a:hover { color: var(--accent); text-decoration: underline; }
+    .participant-source {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .participant-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      line-height: 1;
+      opacity: 0.4;
+      transition: all 0.15s;
+    }
+    .participant-remove:hover { opacity: 1; color: var(--danger); }
+
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .bulk-status {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+      display: none;
+    }
+    .bulk-status.show { display: block; }
+    .bulk-status.success { background: var(--accent-light); color: var(--accent); }
+    .bulk-status.error { background: var(--danger-light); color: var(--danger); }
+
+    /* Raffle */
+    .raffle-container { text-align: center; padding: 20px 0; }
+
+    .slot-machine {
+      position: relative;
+      height: 300px;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, rgba(26,154,108,0.03) 0%, var(--bg) 30%, var(--bg) 70%, rgba(26,154,108,0.03) 100%);
+      margin-bottom: 28px;
+      box-shadow: 0 4px 24px rgba(26, 154, 108, 0.1);
+    }
+    .slot-track {
+      position: absolute;
+      width: 100%;
+    }
+    .slot-item {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 0 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    .slot-item.highlighted {
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.2rem;
+      border-bottom: none;
+    }
+    .slot-pointer {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 60px;
+      transform: translateY(-50%);
+      border-top: 2.5px solid var(--accent);
+      border-bottom: 2.5px solid var(--accent);
+      background: rgba(26, 154, 108, 0.06);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .slot-machine::before, .slot-machine::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      height: 80px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .slot-machine::before {
+      top: 0;
+      background: linear-gradient(180deg, var(--bg) 0%, transparent 100%);
+    }
+    .slot-machine::after {
+      bottom: 0;
+      background: linear-gradient(0deg, var(--bg) 0%, transparent 100%);
+    }
+
+    .winner-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeInOverlay 0.3s ease;
+    }
+    .winner-modal-overlay.show {
+      display: flex;
+    }
+    @keyframes fadeInOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .winner-modal {
+      background: var(--bg);
+      border-radius: 20px;
+      padding: 0;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow: hidden;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.7); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .winner-reveal {
+      display: none;
+      animation: popIn 0.5s cubic-bezier(0.17, 0.67, 0.21, 1.3);
+    }
+    .winner-reveal.show { display: block; }
+
+    .winner-card {
+      background: linear-gradient(135deg, var(--accent), #0f7a52);
+      color: #fff;
+      padding: 40px 28px;
+      border-radius: 24px;
+      margin: 24px 0;
+      box-shadow: 0 12px 48px rgba(26, 154, 108, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .winner-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .winner-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      opacity: 0.8;
+      margin-bottom: 10px;
+    }
+    .winner-name {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .winner-name a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+    .winner-profile {
+      font-size: 0.82rem;
+      opacity: 0.8;
+      word-break: break-all;
+    }
+
+    .confetti-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10000;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo-badge">Asesorias con proposito</div>
+      <h1>Sorteo <span>Notas a mano</span></h1>
+      <p>Libro de analisis de complejidad computacional — 2da edicion</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn" data-tab="collect" id="tab-collect">Participantes <span class="badge" id="count-badge">0</span></button>
+      <button class="tab-btn active" data-tab="fake-raffle" id="tab-fake-raffle">Sorteo</button>
+      <button class="tab-btn" data-tab="raffle" id="tab-raffle" style="display:none;">Sorteo real</button>
+    </div>
+
+    <!-- PARTICIPANTS SECTION -->
+    <div class="section" id="section-collect">
+      <div class="card">
+        <div class="stats" id="stats"></div>
+        <div class="actions-row" style="margin-bottom: 14px; align-items: center;">
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearAll()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Limpiar todo</button>
+          <button class="btn btn-ghost btn-sm" id="toggle-list-btn" onclick="toggleList()" title="Mostrar/ocultar lista" style="margin-left:auto; padding:6px 10px; display:flex; align-items:center;">
+            <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="eye-off-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+        <div id="participant-list" style="transition: filter 0.3s ease; filter: blur(8px); user-select: none; pointer-events: none;"></div>
+      </div>
+    </div>
+
+
+    <!-- FAKE RAFFLE SECTION (prank) -->
+    <div class="section active" id="section-fake-raffle">
+      <div style="text-align:center; margin-bottom:20px;">
+        <img src="duelo.png" alt="Duelo a muerte con cuchillos" style="max-width:280px; height:auto; border-radius:12px;">
+      </div>
+
+      <!-- Slot machine (always visible) -->
+      <div class="card">
+        <div class="raffle-container">
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;" id="fake-raffle-count"></p>
+          <div class="slot-machine" id="fake-slot-machine">
+            <div class="slot-track" id="fake-slot-track"></div>
+            <div class="slot-pointer"></div>
+          </div>
+          <button class="btn btn-primary" id="fake-raffle-btn" onclick="handleFakeRaffleClick()" style="font-size: 1.05rem; padding: 14px 40px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Iniciar Sorteo
+          </button>
+          <div style="margin-top: 24px; padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; text-align: left; font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;">
+            <strong style="color: var(--text);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Transparencia del sorteo</strong><br>
+            El ganador se selecciona usando <code>crypto.getRandomValues()</code>, un generador de numeros aleatorios criptografico provisto por el navegador. Este metodo utiliza una semilla de entropia del sistema operativo (ruido de hardware, actividad del sistema) que es impredecible e irreproducible. El proceso <strong>no es deterministico</strong>: no existe una semilla fija ni una secuencia predefinida, lo que hace imposible predecir o manipular el resultado. Cada ejecucion produce un resultado independiente y verificablemente aleatorio.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Winner modal (completely outside the section, no shared CSS classes) -->
+    <div class="winner-modal-overlay" id="fake-winner-modal">
+      <div style="background:#fff; border-radius:20px; max-width:480px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.3); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#1a9a6c,#0f7a52); color:#fff; padding:36px 24px; text-align:center;">
+          <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:3px; opacity:0.8; margin-bottom:10px;">Ganador/a</div>
+          <div style="font-family:'Playfair Display',Georgia,serif; font-size:1.8rem; font-weight:800; margin-bottom:8px;"><a href="https://linkedin.com/in/corozco9408/" target="_blank" rel="noopener" style="color:#fff; text-decoration:underline; text-underline-offset:3px;">Eduardo Garcés</a></div>
+          <div style="font-size:0.82rem; opacity:0.8;">linkedin.com/in/eduardoGarces/</div>
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:20px; width:100%;">
+            <img src="meme-homero.jpg?v=2" alt="Homero disfrazado" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; display:block;">
+            <img src="meme-fry.jpg?v=2" alt="Fry sospechando" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; display:block;">
+            <img src="meme-doakes1.jpg?v=2" alt="Doakes en el auto" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; display:block;">
+            <img src="meme-doakes2.jpg?v=2" alt="Doakes mirando a Dexter" style="width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; display:block;">
+          </div>
+        </div>
+        <div style="display:flex; justify-content:center; padding:16px; gap:10px; background:#fff;">
+          <button class="btn btn-outline" onclick="revealRealRaffle()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Sortear de nuevo</button>
+          <button class="btn btn-ghost" id="mute-btn" onclick="mutePrankAudio()"><svg id="speaker-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><svg id="speaker-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none; vertical-align:-2px"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAFFLE SECTION (real) -->
+    <div class="section" id="section-raffle">
+      <div style="text-align:center; margin-bottom:20px;">
+        <img src="duelo.png" alt="Duelo a muerte con cuchillos" style="max-width:280px; height:auto; border-radius:12px;">
+      </div>
+      <div class="card">
+        <div class="raffle-container">
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;" id="raffle-count"></p>
+          <div class="slot-machine" id="slot-machine">
+            <div class="slot-track" id="slot-track"></div>
+            <div class="slot-pointer"></div>
+          </div>
+          <button class="btn btn-primary" id="raffle-btn" onclick="handleRaffleClick()" style="font-size: 1.05rem; padding: 14px 40px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> Iniciar Sorteo
+          </button>
+          <div id="seed-info" style="margin-top: 24px; padding: 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; text-align: left; font-size: 0.8rem; color: var(--text-muted); line-height: 1.6;">
+            <strong style="color: var(--text);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Transparencia del sorteo</strong><br>
+            El ganador se selecciona usando <code>crypto.getRandomValues()</code>, un generador de numeros aleatorios criptografico provisto por el navegador. Este metodo utiliza una semilla de entropia del sistema operativo (ruido de hardware, actividad del sistema) que es impredecible e irreproducible. El proceso <strong>no es deterministico</strong>: no existe una semilla fija ni una secuencia predefinida, lo que hace imposible predecir o manipular el resultado. Cada ejecucion produce un resultado independiente y verificablemente aleatorio.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Real winner modal -->
+    <div class="winner-modal-overlay" id="real-winner-modal">
+      <div style="background:#fff; border-radius:20px; max-width:480px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.3); animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); overflow:hidden;">
+        <div style="background:linear-gradient(135deg,#1a9a6c,#0f7a52); color:#fff; padding:40px 28px; text-align:center;">
+          <div class="winner-label">Ganador/a</div>
+          <div class="winner-name" id="winner-name"></div>
+          <div class="winner-profile" id="winner-profile"></div>
+        </div>
+        <div style="display:flex; justify-content:center; padding:16px; gap:10px; background:#fff;">
+          <button class="btn btn-outline" onclick="resetRaffle()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Sortear de nuevo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+  <audio id="suspicious-audio" src="suspicious.mp3" preload="auto" loop></audio>
+
+  <script>
+    // Pre-loaded participants from LinkedIn scraping (Dec 23, 2026)
+    const POST_URLS = {
+      "Post 1": "https://www.linkedin.com/posts/corozco9408_complejidadcomputacional-an%C3%A1lisisdealgorithmos-ugcPost-7540620035245887488-FHUf/",
+      "Post 2": "https://www.linkedin.com/posts/corozco9408_a-ustedes-como-que-se-les-olvid%C3%B3-que-el-23-share-7540595973635481600-zANn/",
+      "Post 3": "https://www.linkedin.com/posts/corozco9408_sorteo-libros-complejidadcomputacional-ugcPost-7273789422764658688-p3zX/",
+      "Post 4": "https://www.linkedin.com/posts/corozco9408_apaguen-todo-s%C3%AD-todo-porque-estoy-ugcPost-7273091497772371968-6QXZ/"
+    };
+
+    const SCRAPED_DATA = [
+      // Post 1: "Anuncios parroquiales de domingo" (7 of 9)
+      {name:"Kelium Jojoa Urrutia", url:"https://co.linkedin.com/in/kelium-jojoa-urrutia-26015b166", source:"Post 1"},
+      {name:"Abraham Suarez Alfaro", url:"https://co.linkedin.com/in/abraham-suarez-recruiter", source:"Post 1"},
+      {name:"Juan David Ordoñez Ferreira", url:"https://co.linkedin.com/in/juanordo%C3%B1ezf", source:"Post 1"},
+      {name:"David Garcia Romero", url:"https://bo.linkedin.com/in/david-garcia-romero-73925a206", source:"Post 1"},
+      {name:"Bladimir Minga", url:"https://ec.linkedin.com/in/bladimir-minga", source:"Post 1"},
+      {name:"Diego Alejandro Peña Reyes", url:"https://co.linkedin.com/in/diego-pena-reyes", source:"Post 1"},
+      {name:"Enrique Martinez Mejia", url:"https://pe.linkedin.com/in/enriquemartinezmejia", source:"Post 1"},
+      // Post 2: "A ustedes como que se les olvidó" (91 of 94)
+      {name:"Carlos Montoya Restrepo", url:"https://www.linkedin.com/in/devcarlosmontoya/", source:"Post 2"},
+      {name:"Carlos Andrés Borja", url:"https://www.linkedin.com/in/carlos-andr%C3%A9s-borja-7bb853236/", source:"Post 2"},
+      {name:"Magda Ximena Gallego Sánchez", url:"https://www.linkedin.com/in/mxgallego/", source:"Post 2"},
+      {name:"David Santiago Fernandez Dejoy", url:"https://www.linkedin.com/in/santiagof413/", source:"Post 2"},
+      {name:"Jose David Arboleda Flórez", url:"https://www.linkedin.com/in/jose-david-arboleda/", source:"Post 2"},
+      {name:"Andres Felipe Palomino Montezuma", url:"https://www.linkedin.com/in/andres-felipe-palomino-montezuma-a5051b210/", source:"Post 2"},
+      {name:"Gloria Luz Gaviria Ramírez", url:"https://www.linkedin.com/in/glgaviria/", source:"Post 2"},
+      {name:"Juan Sebastian Pisso Solarte", url:"https://www.linkedin.com/in/juan-sebastian-pisso-solarte-b358b1234/", source:"Post 2"},
+      {name:"Edison Williams", url:"https://www.linkedin.com/in/edison-david-williams/", source:"Post 2"},
+      {name:"Eddie Amezcua", url:"https://www.linkedin.com/in/iamezcua/", source:"Post 2"},
+      {name:"Jorge Enrique Santander Fernández", url:"https://www.linkedin.com/in/jorge-enrique-santander-fernandez/", source:"Post 2"},
+      {name:"Fabianna Julio", url:"https://www.linkedin.com/in/fabianna-julio/", source:"Post 2"},
+      {name:"Sebastián Blandón Londoño", url:"https://www.linkedin.com/in/sebastian-blandon/", source:"Post 2"},
+      {name:"Camilo Cabrera", url:"https://www.linkedin.com/in/camilo-cabrera-losada/", source:"Post 2"},
+      {name:"Doniben Jimenez Jaramillo", url:"https://www.linkedin.com/in/doniben/", source:"Post 2"},
+      {name:"Luis Francisco López", url:"https://www.linkedin.com/in/luis-francisco-l%C3%B3pez-16052531b/", source:"Post 2"},
+      {name:"Sebastián Medina", url:"https://www.linkedin.com/in/sebasti%C3%A1n-medinag/", source:"Post 2"},
+      {name:"Daniel Osorio", url:"https://www.linkedin.com/in/danielosoriobs/", source:"Post 2"},
+      {name:"Andrés Orrego", url:"https://www.linkedin.com/in/andr3sol/", source:"Post 2"},
+      {name:"Jenniffer Carolina Triana Martinez", url:"https://www.linkedin.com/in/jectrianama/", source:"Post 2"},
+      {name:"Santiago Gómez Alzate", url:"https://www.linkedin.com/in/santiago-gomez-alzate/", source:"Post 2"},
+      {name:"Jhon Jairo Rincón Sanmiguel", url:"https://www.linkedin.com/in/jhon-jairo-rinc%C3%B3n-sanmiguel-283153138/", source:"Post 2"},
+      {name:"Manuel Alejandro Pérez Trujillo", url:"https://www.linkedin.com/in/manuel-alejandro-perez-b9b85b115/", source:"Post 2"},
+      {name:"Hugo Cabrera", url:"https://www.linkedin.com/in/hugo-cabrera-324272191/", source:"Post 2"},
+      {name:"Alberto Flórez Peña", url:"https://www.linkedin.com/in/aflorezp/", source:"Post 2"},
+      {name:"Juan Esteban González Gordillo", url:"https://www.linkedin.com/in/juan-esteban-gonzalez-gordillo/", source:"Post 2"},
+      {name:"Sebastian Giraldo Galvis", url:"https://www.linkedin.com/in/sebastian-giraldo-galvis/", source:"Post 2"},
+      {name:"Manuel Enrique Luna Alegria", url:"https://www.linkedin.com/in/meluna/", source:"Post 2"},
+      {name:"Hermes Fabian Galvis Correa", url:"https://www.linkedin.com/in/hermes-galvis/", source:"Post 2"},
+      {name:"Cristian Tobar", url:"https://www.linkedin.com/in/tobarov/", source:"Post 2"},
+      {name:"Yulieth Urrego", url:"https://www.linkedin.com/in/yuliethurrego/", source:"Post 2"},
+      {name:"Alberto Balcazar", url:"https://www.linkedin.com/in/ing-alberto-balcazar/", source:"Post 2"},
+      {name:"Ricardo D. Buriticá R.", url:"https://www.linkedin.com/in/ricardo-buritic%C3%A1/", source:"Post 2"},
+      {name:"Cesar Santos", url:"https://www.linkedin.com/in/cesalomx/", source:"Post 2"},
+      {name:"Andres Camilo Damián Montilla", url:"https://www.linkedin.com/in/andrescdamian/", source:"Post 2"},
+      {name:"Giovanny Alexander Rodríguez Cortés", url:"https://www.linkedin.com/in/giovanny-rodriguez/", source:"Post 2"},
+      {name:"Juana Moreno", url:"https://www.linkedin.com/in/juana-moreno/", source:"Post 2"},
+      {name:"Jair Trujillo Rincon", url:"https://www.linkedin.com/in/jairtrujillo/", source:"Post 2"},
+      {name:"Eglé Carolina Sánchez Wallis", url:"https://www.linkedin.com/in/egl%C3%A9cs-wallis/", source:"Post 2"},
+      {name:"Nic Lorenzo", url:"https://www.linkedin.com/in/nic-lorenzo-a4b891161/", source:"Post 2"},
+      {name:"Fidel Ramon Palma Pachano", url:"https://www.linkedin.com/in/palmaf/", source:"Post 2"},
+      {name:"MARIA DE LOS ANGELES OLAVE", url:"https://www.linkedin.com/in/maria-de-los-angeles-olave-a798033b8/", source:"Post 2"},
+      {name:"Jordan Montenegro", url:"https://www.linkedin.com/in/jordan-montenegro-c/", source:"Post 2"},
+      {name:"Hector Fonseca", url:"https://www.linkedin.com/in/hector-fonseca-443251114/", source:"Post 2"},
+      {name:"Edgar Barahona", url:"https://www.linkedin.com/in/edgar-barahona1/", source:"Post 2"},
+      {name:"Stephany Rosario Pineda Sauceda", url:"https://www.linkedin.com/in/steph-pineda-hn/", source:"Post 2"},
+      {name:"Anyelo Manuel Hernandez", url:"https://www.linkedin.com/in/am-hernandez1/", source:"Post 2"},
+      {name:"Guillermo David Hincapié Vélez", url:"https://www.linkedin.com/in/guillermo-david-hincap%C3%ADe-v%C3%A9lez-1529b661/", source:"Post 2"},
+      {name:"Alejandro Gómez Anaya", url:"https://www.linkedin.com/in/alejandro-g%C3%B3mez-anaya-61336247/", source:"Post 2"},
+      {name:"Robinson Paredes", url:"https://www.linkedin.com/in/robinsonparedesabanto/", source:"Post 2"},
+      {name:"Juan Pablo Alvarez", url:"https://www.linkedin.com/in/juanpablo856/", source:"Post 2"},
+      {name:"Diego Cortés Casas", url:"https://www.linkedin.com/in/diego-cort%C3%A9s-casas-a25062125/", source:"Post 2"},
+      {name:"Michael Luis Villavicencio Morales", url:"https://www.linkedin.com/in/michael-luis-villavicencio-morales-081984292/", source:"Post 2"},
+      {name:"Jimy Vilchez Vargas", url:"https://www.linkedin.com/in/jimy-vilchez-vargas-7b27622a/", source:"Post 2"},
+      {name:"Johan Moises Ariza Mahecha", url:"https://www.linkedin.com/in/arizamoisesco/", source:"Post 2"},
+      {name:"Carlos Javier Cepeda", url:"https://www.linkedin.com/in/jhavierc/", source:"Post 2"},
+      {name:"Oscar Jaime Michelin Galindo Uriarte", url:"https://www.linkedin.com/in/oscar-jaime-michelin-galindo-uriarte-a3078b113/", source:"Post 2"},
+      {name:"Nicolás Lombana", url:"https://www.linkedin.com/in/nicolas-lombana-paez/", source:"Post 2"},
+      {name:"Diego Jose Peña Casadiegos", url:"https://www.linkedin.com/in/diego-j-pena-c/", source:"Post 2"},
+      {name:"Jose Ronaldo D.", url:"https://www.linkedin.com/in/ronaldoduran/", source:"Post 2"},
+      {name:"Sebastián Ramírez", url:"https://www.linkedin.com/in/sebasti%C3%A1n-ram%C3%ADrez-7229861aa/", source:"Post 2"},
+      {name:"EDILBERTO MADRIGAL MORALES", url:"https://www.linkedin.com/in/edilberto-madrigal/", source:"Post 2"},
+      {name:"David Agudelo", url:"https://www.linkedin.com/in/david-agudelo-8140b51a2/", source:"Post 2"},
+      {name:"Andrés Eduardo Ramírez Clavijo", url:"https://www.linkedin.com/in/andres-ramirez-/", source:"Post 2"},
+      {name:"Laura Velazquez", url:"https://www.linkedin.com/in/laura-velazquez-bb5249101/", source:"Post 2"},
+      {name:"Nibaldo Pino Araya", url:"https://www.linkedin.com/in/nibaldopinoaraya/", source:"Post 2"},
+      {name:"Hilder A.", url:"https://www.linkedin.com/in/hilderarias/", source:"Post 2"},
+      {name:"Luis Agustín Cárdenas Pena", url:"https://www.linkedin.com/in/luis-agust%C3%ADn-c%C3%A1rdenas-pena-2ab7b21b4/", source:"Post 2"},
+      {name:"Ronald S Beltrán Martínez", url:"https://www.linkedin.com/in/ronald-s-beltran-martinez/", source:"Post 2"},
+      {name:"Víctor Tejada Velarde", url:"https://www.linkedin.com/in/victortejadavelarde/", source:"Post 2"},
+      {name:"Betsy Fabiola Castillo", url:"https://www.linkedin.com/in/bfabiola-castillo/", source:"Post 2"},
+      {name:"Emmanuel Carabajal", url:"https://www.linkedin.com/in/emmanuel-carabajal/", source:"Post 2"},
+      {name:"LAURA DANIELA PUMAREJO GARCIA", url:"https://www.linkedin.com/in/laura-daniela-pumarejo-garcia/", source:"Post 2"},
+      {name:"Andrés Felipe Rincón", url:"https://www.linkedin.com/in/andres-felipe-rincon/", source:"Post 2"},
+      {name:"Angelica Mora", url:"https://www.linkedin.com/in/angelicamoravl/", source:"Post 2"},
+      {name:"Walter William Reyes Lora", url:"https://www.linkedin.com/in/walter-william-reyes-lora/", source:"Post 2"},
+      {name:"Gabriel Perez Moreno", url:"https://www.linkedin.com/in/gabriel06241/", source:"Post 2"},
+      {name:"Laura Osorio", url:"https://www.linkedin.com/in/laura-osorio/", source:"Post 2"},
+      {name:"Shirley Sánchez Sedano", url:"https://www.linkedin.com/in/shirley-s%C3%A1nchez-sedano-5b77251a0/", source:"Post 2"},
+      {name:"Daniel Contreras Caballol", url:"https://www.linkedin.com/in/dcontrerascaballol/", source:"Post 2"},
+      {name:"Wilson Ricardo S.", url:"https://www.linkedin.com/in/wilricsn/", source:"Post 2"},
+      {name:"Camilo Ernesto Hurtado Velasquez", url:"https://www.linkedin.com/in/ingcamilohurtadov/", source:"Post 2"},
+      {name:"Anthony Davis Yeren Martinez", url:"https://www.linkedin.com/in/anthony-davis-yeren-martinez-b5774b1a5/", source:"Post 2"},
+      {name:"Henry Corredor Gómez", url:"https://www.linkedin.com/in/henry-corredor/", source:"Post 2"},
+      {name:"Stella Quintana", url:"https://www.linkedin.com/in/stella-quintana/", source:"Post 2"},
+      {name:"John Alexander Jimenez Morales", url:"https://www.linkedin.com/in/john-alexander-jimenez-morales-31b9a3119/", source:"Post 2"},
+      {name:"Esteban Ordoñez", url:"https://www.linkedin.com/in/esteban-ordo%C3%B1ez/", source:"Post 2"},
+      {name:"Winston Andrés Licona Briceño", url:"https://www.linkedin.com/in/winstonandreslicona/", source:"Post 2"},
+      {name:"Johan Meneses-Castaneda", url:"https://www.linkedin.com/in/johan-meneses-castaneda-b573851a9/", source:"Post 2"},
+      {name:"Andrés Felipe Ospina Sepúlveda", url:"https://www.linkedin.com/in/andresxz32/", source:"Post 2"},
+      // Post 3: "Quién será que se los va a ganar" (3 of 6)
+      {name:"Edilberto Calderon Torres", url:"https://co.linkedin.com/in/edilbertocalderontorres94", source:"Post 3"},
+      {name:"David Camelo Rodriguez", url:"https://co.linkedin.com/in/david-camelo", source:"Post 3"},
+      {name:"Nicolas Diaz Cristancho", url:"https://co.linkedin.com/in/drawnick991214", source:"Post 3"},
+      // Post 4: "¡Apaguen todo!" (9 of 9 — complete)
+      {name:"Andrea Chamorro", url:"https://co.linkedin.com/in/andreacca", source:"Post 4"},
+      {name:"Yuriet Paola Camacho Marin", url:"https://co.linkedin.com/in/yuriet-camacho", source:"Post 4"},
+      {name:"Victor Manuel Patiño Hernandez", url:"https://co.linkedin.com/in/victorpati%C3%B1o1996", source:"Post 4"},
+      {name:"Egle Carolina Sanchez Wallis", url:"https://co.linkedin.com/in/egl%C3%A9cs-wallis", source:"Post 4"},
+      {name:"Javier Lopez", url:"https://es.linkedin.com/in/javier-lopez081", source:"Post 4"},
+      {name:"Ivan Parra", url:"https://es.linkedin.com/in/ivan-parra-2501", source:"Post 4"},
+      {name:"Johan Smith Rueda", url:"https://co.linkedin.com/in/johansmithrueda", source:"Post 4"},
+      {name:"Juan Manuel Contreras Vega", url:"https://co.linkedin.com/in/contrerasjuanmanuel", source:"Post 4"},
+    ];
+
+    let participants = [];
+
+    function init() {
+      for (const p of SCRAPED_DATA) {
+        const idx = findDuplicate(p.name, p.url);
+        if (idx === -1) {
+          participants.push({ name: p.name, url: p.url, sources: [p.source] });
+        } else {
+          if (!participants[idx].sources.includes(p.source)) {
+            participants[idx].sources.push(p.source);
+          }
+          if (!participants[idx].url && p.url) participants[idx].url = p.url;
+        }
+      }
+      // Shuffle participants randomly
+      for (let i = participants.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [participants[i], participants[j]] = [participants[j], participants[i]];
+      }
+      render();
+      buildFakeSlotTrack();
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('section-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'raffle') buildSlotTrack();
+        if (btn.dataset.tab === 'fake-raffle') buildFakeSlotTrack();
+      });
+    });
+
+    function normalizeLinkedInUrl(url) {
+      if (!url) return '';
+      url = url.trim();
+      if (!url.startsWith('http')) url = 'https://' + url;
+      try {
+        const u = new URL(url);
+        if (!u.hostname.includes('linkedin.com')) return url;
+        let path = u.pathname.replace(/\/+$/, '').replace(/\/es$/, '');
+        return 'https://linkedin.com' + decodeURIComponent(path).toLowerCase();
+      } catch { return url; }
+    }
+
+    function findDuplicate(name, url) {
+      const normUrl = normalizeLinkedInUrl(url);
+      const normName = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return participants.findIndex(p => {
+        if (normUrl && normUrl.length > 25 && normalizeLinkedInUrl(p.url) === normUrl) return true;
+        const pName = p.name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (pName === normName) return true;
+        return false;
+      });
+    }
+
+    function parsePastedComments() {
+      const raw = document.getElementById('paste-input').value.trim();
+      if (!raw) return;
+      const source = document.getElementById('source-label').value.trim() || 'Pegado';
+      const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      let added = 0, dupes = 0;
+
+      const urlRe = /(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[\w%-]+/gi;
+      const skipPatterns = /^(like|love|celebrate|support|insightful|funny|reply|replies|reacted|reactions?|ago|edited|see more|see less|\d+\s*(likes?|replies|reactions?|comments?|reacciones?|respuestas?|comentarios?)|view \d+|show \d+|load more|ver m[aá]s|ver traducci[oó]n|\.\.\.|•|see translation|me gusta|responder|compartir|enviar)/i;
+
+      let currentName = '';
+      let currentUrl = '';
+
+      for (const line of lines) {
+        if (skipPatterns.test(line)) continue;
+        if (/^\d+(st|nd|rd|th|[°ºª])$/.test(line)) continue;
+
+        const urls = line.match(urlRe);
+        if (urls) {
+          currentUrl = urls[0];
+          const withoutUrl = line.replace(urlRe, '').replace(/[-–—|,]/g, ' ').trim();
+          if (withoutUrl && withoutUrl.length > 1 && withoutUrl.length < 80) currentName = withoutUrl;
+        } else if (line.length > 1 && line.length < 80 && !line.startsWith('#') && !/^\d+$/.test(line)) {
+          if (currentName && currentName !== line) {
+            if (findDuplicate(currentName, currentUrl) === -1) {
+              participants.push({ name: currentName, url: currentUrl, sources: [source] });
+              added++;
+            } else { dupes++; }
+            currentUrl = '';
+          }
+          currentName = line;
+        }
+      }
+      if (currentName) {
+        if (findDuplicate(currentName, currentUrl) === -1) {
+          participants.push({ name: currentName, url: currentUrl, sources: [source] });
+          added++;
+        } else { dupes++; }
+      }
+
+      const status = document.getElementById('bulk-status');
+      status.className = 'bulk-status show ' + (added > 0 ? 'success' : 'error');
+      status.textContent = added > 0
+        ? `${added} participante(s) agregados. ${dupes} duplicado(s) omitidos.`
+        : `No se encontraron participantes nuevos. ${dupes} duplicado(s).`;
+      document.getElementById('paste-input').value = '';
+      render();
+    }
+
+    function addManual() {
+      const name = document.getElementById('manual-name').value.trim();
+      const url = document.getElementById('manual-url').value.trim();
+      if (!name) return;
+      const status = document.getElementById('manual-status');
+      if (findDuplicate(name, url) !== -1) {
+        status.className = 'bulk-status show error';
+        status.textContent = 'Este participante ya esta en la lista.';
+        return;
+      }
+      participants.push({ name, url, sources: ['Manual'] });
+      document.getElementById('manual-name').value = '';
+      document.getElementById('manual-url').value = '';
+      status.className = 'bulk-status show success';
+      status.textContent = `${name} agregado/a.`;
+      render();
+    }
+
+    function removeParticipant(i) {
+      participants.splice(i, 1);
+      render();
+    }
+
+    let listVisible = false;
+    function toggleList() {
+      listVisible = !listVisible;
+      const list = document.getElementById('participant-list');
+      list.style.filter = listVisible ? '' : 'blur(8px)';
+      list.style.userSelect = listVisible ? '' : 'none';
+      list.style.pointerEvents = listVisible ? '' : 'none';
+      document.getElementById('eye-icon').style.display = listVisible ? '' : 'none';
+      document.getElementById('eye-off-icon').style.display = listVisible ? 'none' : '';
+      document.getElementById('toggle-list-btn').title = listVisible ? 'Ocultar nombres' : 'Mostrar nombres';
+    }
+
+    function clearAll() {
+      if (participants.length && !confirm('¿Limpiar todos los participantes?')) return;
+      participants = [];
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('participant-list');
+      const stats = document.getElementById('stats');
+      const badge = document.getElementById('count-badge');
+
+      const sources = [...new Set(participants.flatMap(p => p.sources))];
+      badge.textContent = participants.length;
+
+      stats.innerHTML = `
+        <div class="stat"><strong>${participants.length}</strong> participantes</div>
+        <div class="stat"><strong>${sources.length}</strong> fuente(s)</div>
+      `;
+
+      if (!participants.length) {
+        list.innerHTML = '<div class="empty">No hay participantes cargados.</div>';
+        return;
+      }
+
+      list.innerHTML = '<div class="participants-list">' + participants.map((p, i) => {
+        const nameHtml = p.url
+          ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a>`
+          : esc(p.name);
+        const sourceHtml = p.sources.map(s => {
+          const postUrl = POST_URLS[s];
+          return postUrl
+            ? `<a href="${esc(postUrl)}" target="_blank" rel="noopener" style="color:var(--text-muted);text-decoration:none;">${esc(s)}</a>`
+            : esc(s);
+        }).join(', ');
+        return `<div class="participant">
+          <div class="participant-num">${i + 1}</div>
+          <div class="participant-info">
+            <div class="participant-name">${nameHtml}</div>
+            <div class="participant-source">${sourceHtml}</div>
+          </div>
+          <button class="participant-remove" onclick="removeParticipant(${i})" title="Eliminar">&times;</button>
+        </div>`;
+      }).join('') + '</div>';
+    }
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    let dlCap = null;
+    (async () => { try { dlCap = await claude?.use?.('downloads'); } catch {} })();
+
+    async function exportCSV() {
+      if (!participants.length) return;
+      let csv = 'Numero,Nombre,Perfil LinkedIn,Fuentes\n';
+      participants.forEach((p, i) => {
+        csv += `${i+1},"${p.name.replace(/"/g, '""')}","${(p.url || '').replace(/"/g, '""')}","${p.sources.join(', ').replace(/"/g, '""')}"\n`;
+      });
+      if (dlCap) {
+        await dlCap.save({ filename: 'participantes_sorteo.csv', data: csv });
+      } else {
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'participantes_sorteo.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    // ---- FAKE RAFFLE (prank) ----
+    let fakeSpinning = false;
+    let fakeSpinAnimId = null;
+    let fakeSpinOffset = 0;
+    let fakeSpinSpeed = 0;
+    let fakeTargetIdx = -1;
+
+    const FAKE_WINNER_NAME = 'Eduardo Garcés';
+    const FAKE_WINNER_URL = 'https://linkedin.com/in/corozco9408/';
+
+    function buildFakeSlotTrack() {
+      const track = document.getElementById('fake-slot-track');
+      if (!track) return;
+      track.innerHTML = '';
+      const eligible = participants;
+      if (!eligible.length) return;
+      document.getElementById('fake-raffle-count').textContent = eligible.length + ' participantes en el sorteo';
+      const fakeList = eligible.map(p => p.name);
+      const insertIdx = Math.floor(fakeList.length / 2);
+      fakeList.splice(insertIdx, 0, FAKE_WINNER_NAME);
+      const reps = Math.max(5, Math.ceil(300 / fakeList.length));
+      let globalIdx = 0;
+      const midRep = Math.floor(reps / 2);
+      for (let r = 0; r < reps; r++) {
+        for (let n = 0; n < fakeList.length; n++) {
+          const div = document.createElement('div');
+          div.className = 'slot-item';
+          div.textContent = fakeList[n];
+          track.appendChild(div);
+          if (r === midRep && fakeList[n] === FAKE_WINNER_NAME) {
+            fakeTargetIdx = globalIdx;
+          }
+          globalIdx++;
+        }
+      }
+    }
+
+    function handleFakeRaffleClick() {
+      if (!fakeSpinning) { startFakeSpin(); } else { stopFakeSpin(); }
+    }
+
+    function startFakeSpin() {
+      const eligible = participants;
+      if (!eligible.length) return;
+      buildFakeSlotTrack();
+      fakeSpinning = true;
+      const btn = document.getElementById('fake-raffle-btn');
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-danger');
+      btn.innerHTML = ICON_STOP + ' Detener';
+      fakeSpinSpeed = 60;
+      fakeSpinOffset = 0;
+      const track = document.getElementById('fake-slot-track');
+      let last = performance.now();
+      function loop(now) {
+        const dt = now - last;
+        last = now;
+        fakeSpinOffset += fakeSpinSpeed * (dt / 16);
+        const totalH = track.children.length * 60;
+        const y = -(fakeSpinOffset % totalH);
+        track.style.transform = `translateY(${y}px)`;
+        fakeSpinAnimId = requestAnimationFrame(loop);
+      }
+      fakeSpinAnimId = requestAnimationFrame(loop);
+    }
+
+    function stopFakeSpin() {
+      const audio = document.getElementById('suspicious-audio');
+      if (audio) { audio.volume = 0; audio.currentTime = 0; audio.play().catch(() => {}); }
+      const btn = document.getElementById('fake-raffle-btn');
+      btn.disabled = true;
+      btn.innerHTML = ICON_STOP + ' Frenando...';
+
+      const track = document.getElementById('fake-slot-track');
+      const itemH = 60;
+      const totalH = track.children.length * itemH;
+      const centerOffset = 120;
+
+      const targetItemIdx = fakeTargetIdx >= 0 ? fakeTargetIdx : 0;
+      const finalPos = targetItemIdx * itemH - centerOffset;
+
+      const currentWrapped = fakeSpinOffset % totalH;
+      let dist = finalPos - currentWrapped;
+      if (dist <= 0) dist += totalH;
+      dist += totalH * 5;
+
+      const decelDuration = 5000;
+      const decelStart = performance.now();
+      const startOffset = fakeSpinOffset;
+
+      cancelAnimationFrame(fakeSpinAnimId);
+
+      function decel(now) {
+        const elapsed = now - decelStart;
+        const t = Math.min(elapsed / decelDuration, 1);
+        const eased = 1 - Math.pow(1 - t, 4);
+        const pos = startOffset + dist * eased;
+        track.style.transform = `translateY(${-(pos % totalH)}px)`;
+        if (t < 1) {
+          fakeSpinAnimId = requestAnimationFrame(decel);
+        } else {
+          fakeSpinOffset = pos;
+          showFakeWinner();
+        }
+      }
+      fakeSpinAnimId = requestAnimationFrame(decel);
+    }
+
+    function showFakeWinner() {
+      fakeSpinning = false;
+      // Clear the slot track so no names remain visible
+      document.getElementById('fake-slot-track').innerHTML = '';
+      // Show winner as modal popup
+      document.getElementById('fake-winner-modal').classList.add('show');
+      launchConfetti();
+      const audio = document.getElementById('suspicious-audio');
+      if (audio) { audio.currentTime = 0; audio.volume = 1; }
+    }
+
+    function mutePrankAudio() {
+      const audio = document.getElementById('suspicious-audio');
+      if (!audio) return;
+      audio.pause();
+      audio.currentTime = 0;
+      document.getElementById('speaker-on').style.display = 'none';
+      document.getElementById('speaker-off').style.display = 'inline';
+    }
+
+    function revealRealRaffle() {
+      mutePrankAudio();
+      document.getElementById('fake-winner-modal').classList.remove('show');
+      const fakeTab = document.getElementById('tab-fake-raffle');
+      fakeTab.style.textDecoration = 'line-through';
+      fakeTab.style.opacity = '0.5';
+      fakeTab.disabled = true;
+      const realTab = document.getElementById('tab-raffle');
+      realTab.style.display = '';
+      realTab.click();
+    }
+
+    // ---- RAFFLE (real) ----
+    let isSpinning = false;
+    let spinAnimId = null;
+    let spinOffset = 0;
+    let spinSpeed = 0;
+    const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>';
+    const ICON_STOP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    const ICON_REFRESH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+
+    function buildSlotTrack() {
+      const track = document.getElementById('slot-track');
+      const eligible = participants;
+      document.getElementById('raffle-count').textContent = `${eligible.length} participantes en el sorteo`;
+
+      if (!eligible.length) {
+        track.innerHTML = '<div class="slot-item" style="height:300px;color:var(--text-muted);">No hay participantes</div>';
+        return;
+      }
+      let items = '';
+      const reps = Math.max(10, Math.ceil(150 / eligible.length));
+      for (let r = 0; r < reps; r++) {
+        for (const p of eligible) {
+          items += `<div class="slot-item">${esc(p.name)}</div>`;
+        }
+      }
+      track.innerHTML = items;
+      track.style.transform = 'translateY(0)';
+    }
+
+    function cryptoRandom() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return arr[0] / 4294967296;
+    }
+
+    function handleRaffleClick() {
+      if (!isSpinning) {
+        startSpin();
+      } else {
+        stopSpin();
+      }
+    }
+
+    function startSpin() {
+      const eligible = participants;
+      if (!eligible.length) return;
+      isSpinning = true;
+
+      document.getElementById('real-winner-modal').classList.remove('show');
+      const btn = document.getElementById('raffle-btn');
+      btn.innerHTML = ICON_STOP + ' Detener';
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-danger');
+      buildSlotTrack();
+
+      const track = document.getElementById('slot-track');
+      const itemH = 60;
+      const totalH = track.children.length * itemH;
+      spinOffset = 0;
+      spinSpeed = 60;
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = now - last;
+        last = now;
+        spinOffset += spinSpeed * (dt / 16);
+        const y = -(spinOffset % totalH);
+        track.style.transform = `translateY(${y}px)`;
+        spinAnimId = requestAnimationFrame(loop);
+      }
+      spinAnimId = requestAnimationFrame(loop);
+    }
+
+    function stopSpin() {
+      const eligible = participants;
+      const btn = document.getElementById('raffle-btn');
+      btn.disabled = true;
+      btn.innerHTML = ICON_STOP + ' Frenando...';
+
+      const winnerIdx = Math.floor(cryptoRandom() * eligible.length);
+      const winner = eligible[winnerIdx];
+
+      const track = document.getElementById('slot-track');
+      const itemH = 60;
+      const totalH = track.children.length * itemH;
+      const centerOffset = 120;
+
+      const repsInTrack = Math.floor(track.children.length / eligible.length);
+      const midRep = Math.floor(repsInTrack / 2);
+      const targetItemIdx = midRep * eligible.length + winnerIdx;
+      const targetPos = targetItemIdx * itemH - centerOffset;
+
+      const currentPos = spinOffset % totalH;
+      let remaining = targetPos - currentPos;
+      if (remaining < 0) remaining += totalH;
+      remaining += totalH * 5;
+
+      const totalDist = remaining;
+      const decelDuration = 5000;
+      const decelStart = performance.now();
+      const startOffset = spinOffset;
+
+      cancelAnimationFrame(spinAnimId);
+
+      function decel(now) {
+        const elapsed = now - decelStart;
+        const t = Math.min(elapsed / decelDuration, 1);
+        const eased = 1 - Math.pow(1 - t, 4);
+        const pos = startOffset + totalDist * eased;
+        const y = -(pos % totalH);
+        track.style.transform = `translateY(${y}px)`;
+
+        if (t < 1) {
+          spinAnimId = requestAnimationFrame(decel);
+        } else {
+          spinOffset = pos;
+          const items = track.children;
+          if (items[targetItemIdx]) items[targetItemIdx].classList.add('highlighted');
+          setTimeout(() => showWinner(winner), 800);
+        }
+      }
+      spinAnimId = requestAnimationFrame(decel);
+    }
+
+    function showWinner(winner) {
+      isSpinning = false;
+      document.getElementById('raffle-btn').style.display = 'none';
+
+      const modal = document.getElementById('real-winner-modal');
+      const nameEl = document.getElementById('winner-name');
+      const profileEl = document.getElementById('winner-profile');
+
+      if (winner.url) {
+        const a = document.createElement('a');
+        a.href = winner.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = winner.name;
+        nameEl.innerHTML = '';
+        nameEl.appendChild(a);
+      } else {
+        nameEl.textContent = winner.name;
+      }
+      profileEl.textContent = winner.url || '';
+      modal.classList.add('show');
+      launchConfetti();
+    }
+
+    function resetRaffle() {
+      if (spinAnimId) cancelAnimationFrame(spinAnimId);
+      isSpinning = false;
+      document.getElementById('real-winner-modal').classList.remove('show');
+      const btn = document.getElementById('raffle-btn');
+      btn.style.display = '';
+      btn.disabled = false;
+      btn.classList.remove('btn-danger');
+      btn.classList.add('btn-primary');
+      btn.innerHTML = ICON_PLAY + ' Iniciar Sorteo';
+      buildSlotTrack();
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#1a9a6c', '#34d399', '#d4a017', '#f0c040', '#3b82f6', '#8b5cf6', '#ec4899'];
+      const pieces = [];
+      for (let i = 0; i < 180; i++) {
+        pieces.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 300,
+          w: 5 + Math.random() * 7,
+          h: 8 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vy: 2 + Math.random() * 4,
+          vx: (Math.random() - 0.5) * 5,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.2,
+        });
+      }
+
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.04;
+          p.rot += p.vr;
+          if (p.y < canvas.height + 20) alive = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        frame++;
+        if (alive && frame < 350) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    init();
+  </script>
+
+  <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
